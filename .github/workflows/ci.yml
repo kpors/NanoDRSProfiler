@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install ruff pytest pyyaml openpyxl gwf "setuptools<81"   # gwf 1.x (PyPI) needs pkg_resources
+      - name: Code style (ruff)
+        run: ruff check .
+      - name: Unit tests and workflow build
+        run: python -m pytest -q tests

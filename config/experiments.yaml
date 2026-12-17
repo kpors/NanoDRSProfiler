@@ -1,0 +1,134 @@
+# Which runs exist, and which experiments to run on them. workflow.py builds the full DAG from
+# this file. You can write it by hand (start from the example below) or fill the Excel sheet
+# config/experiments_template.xlsx and convert it:
+#   python scripts/make_experiments_yaml.py --xlsx <sheet.xlsx> --out config/experiments.yaml --check-paths
+# (the converter writes exactly these keys, in this order, without the comments).
+#
+# The model:
+#   run          one sequencing run on one flow cell, listed once under runs: with its folder (pod5_dir)
+#   pod5_subdir  the sub-folder of the run's pod5_dir that holds a sample's pod5 files (may be nested);
+#                blank = the whole pod5_dir
+#   sample       a whole pod5_subdir, or one barcode in it
+#   experiment   a set of samples, with its own reference, transgenes, positions, comparisons,
+#                isoform targets
+# A run can hold several experiments, each in its own sub-folders and/or with its own barcodes. Each
+# pod5_subdir is basecalled (and demultiplexed) only ONCE, under <output_dir>/temp/runs/<run>/<subdir>/,
+# however many experiments use it.
+#
+# This example: run1 has one folder per experiment and sample:
+#     exp_1_folder/lipo_pod5_folder   exp_1_folder/stx422_pod5_folder
+#     exp_2_folder/lipo_pod5_folder   exp_2_folder/stx322_pod5_folder
+# run2 is barcoded (pod5 files directly in pod5_dir) and shared by both experiments; WDX_bc03 is a
+# control used by both (named ctrl in exp_1, snord_ctrl in exp_2).
+# The same sample name in two experiments (lipo) means two different samples.
+#
+# Sample names are used as given (output names <exp>_<sample>_..., Uncalled4 comparisons).
+# Sequence / transcript / gene names (transgene id, mod_transcript_positions, isoform_targets) may be
+# written as in the FASTA / GTF files: the pipeline works on cleaned copies of the reference files
+# (every character other than letters, digits, _ . | becomes _, e.g. JAK2-201 -> JAK2_201) and cleans
+# these names the same way; outputs and figures show the cleaned names (README "Input clean-up").
+# Tips: paths must be absolute paths on the cluster. Lines starting with # are comments;
+# indentation (2 spaces per level) matters.
+
+runs:
+  run1:                             # run name (letters, digits, _ - .)
+    pod5_dir: /data/nanopore/run1   # the run's folder
+    warpdemux_model:                # no barcodes in this run
+  run2:
+    pod5_dir: /data/nanopore/run2
+    warpdemux_model: WDX12_rna004_v0_4_4   # needed only if a sample of this run has a barcode (one model per run)
+
+experiments:
+  exp_1:                            # experiment name: results go to <output_dir>/results/exp_1/
+    # --- reference transcriptome ---------------------------------------------------
+    transcriptome_fasta: /data/reference/gencode.v46.transcripts.fa   # full transcriptome (plain or .gz), never modified (a cleaned copy is used)
+    # --- samples: one entry per sample ------------------------------------------------
+    samples:
+      - sample: lipo                # sample name, unique within the experiment
+        run: run1                   # a run from runs: above
+        pod5_subdir: exp_1_folder/lipo_pod5_folder   # sub-folder of the run's pod5_dir; blank = the whole pod5_dir
+        condition: control          # optional: group label in the isoform plots (default: the sample name)
+      - sample: stx422
+        run: run1
+        pod5_subdir: exp_1_folder/stx422_pod5_folder
+        condition: treated
+      - sample: ctrl                # a barcoded sample: pod5 files directly in run2's pod5_dir
+        run: run2
+        barcode: WDX_bc03           # WarpDemuX barcode; blank = the whole folder is this sample
+        condition: control
+      - sample: jak2_v617f
+        run: run2
+        barcode: WDX_bc04
+        condition: treated
+    transgenes:                     # optional; leave empty when there is no transgene
+      - id: Flag_V617F_mClover3     # sequence name of the transgene (first word of its FASTA header)
+        fasta: /data/reference/Flag_V617F_mClover3.fa   # omit if the sequence is already in transcriptome_fasta
+        gtf: /data/reference/Flag_V617F_mClover3.gtf    # annotation on the transgene sequence (needed when discover_isoforms: yes)
+        samples:                    # optional: the samples that carry it (only their references hold it); omit = all samples
+          - stx422
+          - jak2_v617f
+        discover_isoforms: yes      # yes = annotation incomplete: discover its isoforms and add them to the reference
+        discovery_samples:          # optional: only these samples' reads are used for the discovery (a subset of
+          - jak2_v617f              # samples); omit = the transgene's samples
+    # --- modification plots ----------------------------------------------------------
+    mod_transcript_positions:       # 1-based transcript coordinates; used by Uncalled4 and the zoom plot
+      Flag_V617F_mClover3:          # a sequence name of the reference; then "- position: name" (name optional)
+        - 314: V617F methylation site
+      ENST00000381652.4|ENSG00000096968.14|OTTHUMG00000019490.2|OTTHUMT00000051609.1|JAK2-201|JAK2|7023|protein_coding|:
+        - 2317: V617F methylation site
+    uncalled4:
+      window: 15                    # nt on each side of every position (optional, default in pipeline.yaml)
+      comparisons:                  # control vs tests[0], then control vs tests[1], ...; [] = no Uncalled4
+                                    # (control or tests left empty, or "- sample: <name>" = that sample alone:
+                                    #  signature_v2 figure, no p-values)
+        - control: lipo             # sample names of this experiment
+          tests:
+            - stx422
+        - control: ctrl
+          tests:
+            - jak2_v617f
+    # --- isoform plots -------------------------------------------------------------------
+    isoform_targets:                # optional; leave empty for no isoform plots
+      - id: Flag_V617F_mClover3     # construct / transgene: a sequence name in the experiment reference
+        type: construct
+      - id: JAK2                    # endogenous gene: gene_name or gene_id in pipeline.yaml genome_gtf
+        type: gene                  # (gene targets need genome_fasta + genome_gtf in pipeline.yaml)
+
+  exp_2:                            # a second experiment in the same runs
+    transcriptome_fasta: /data/reference/gencode.v46.transcripts.fa
+    samples:
+      - sample: lipo                # same name as in exp_1, but a different sample (its own folder)
+        run: run1
+        pod5_subdir: exp_2_folder/lipo_pod5_folder
+        condition: control
+      - sample: stx322
+        run: run1
+        pod5_subdir: exp_2_folder/stx322_pod5_folder
+        condition: treated
+      - sample: snord_ctrl          # the shared control: same run + barcode as ctrl of exp_1, own name here
+        run: run2                   # (its reads are split off once and used by both experiments)
+        barcode: WDX_bc03
+        condition: control
+      - sample: snoRD_array_wt      # other barcodes of run2 belong to this experiment
+        run: run2
+        barcode: WDX_bc05
+        condition: treated
+    transgenes:
+      - id: AUG269_pAAVS1-Nst-CAG-GFP_snoRDarray1_6xMS2_LpA
+        fasta: /data/reference/AUG269_pAAVS1-Nst-CAG-GFP_snoRDarray1_6xMS2_LpA.fa
+        discover_isoforms: no       # annotation not needed: no isoform discovery
+    mod_transcript_positions:
+      AUG269_pAAVS1-Nst-CAG-GFP_snoRDarray1_6xMS2_LpA:
+        - 1985: 28S rRNA methylation site
+        - 2017: U2 snRNA methylation site
+    uncalled4:                      # no window: the default from pipeline.yaml
+      comparisons:
+        - control: lipo
+          tests:
+            - stx322
+        - control: snord_ctrl
+          tests:
+            - snoRD_array_wt
+    isoform_targets:
+      - id: AUG269_pAAVS1-Nst-CAG-GFP_snoRDarray1_6xMS2_LpA
+        type: construct

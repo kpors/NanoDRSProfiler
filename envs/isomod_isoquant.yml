@@ -1,0 +1,32 @@
+# isomod_isoquant: IsoQuant, minimap2, gffread and the python helper scripts
+#   conda_envs keys: isoquant, plot, gffread
+#   isoquant: transgene.isoquant_transgene + isoform.* (TransgeneIsoQuant, IsoformGroup_*,
+#             IsoformRef_*, IsoExtract_*, IsoRealign_*, IsoQuant_*, IsoTables_*, IsoPlots_*):
+#             scripts/run_isoquant.py (isoquant.py, pysam), isoform_reference.py (pysam),
+#             extract_construct_reads.py (pysam, samtools view), splice_tables.py (pandas, numpy,
+#             pysam), plot_splicing.py (matplotlib, pandas, numpy); minimap2, samtools, zcat, awk
+#   plot:     reference.build_transcriptome (build_transcriptome.py + samtools faidx),
+#             transgene.transgene_reference (TransgeneRef: transgene_reference.py, pysam faidx),
+#             transgene.transgene_align_reference (TransgeneAlignRef: genome + transgenes copy, pysam faidx),
+#             basecall.split_bam_by_ids (split_bam_by_ids.py: pysam),
+#             quantify.quant_table (nanocount_table.py), modkit.zoom_plot
+#             (compare_experiments_target_zooms.py: pandas, matplotlib)
+#   gffread:  transgene.transgene_isoforms (gffread + transgene_isoforms.py, standard library)
+# create:  mamba env create -f envs/isomod_isoquant.yml
+name: isomod_isoquant
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - isoquant>=4.0,<5
+  - minimap2>=2.26
+  - samtools>=1.20
+  - gffread>=0.12
+  - pysam
+  - pandas
+  - numpy
+  - scipy
+  - matplotlib>=3.7
+  - pyyaml

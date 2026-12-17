@@ -1,0 +1,20 @@
+# isomod_pod5: pod5 python package + pod5 command line tool
+#   conda_envs key: pod5
+#   templates: basecall.split_pod5_by_size (SplitPod5_*: scripts/pod5_split_tools.py split-size,
+#              which reads read sizes with the pod5 python API and runs `pod5 subset`)
+# pod5 is installed from PyPI on purpose. The bioconda pod5 / lib-pod5 build links a shared
+# libarrow and then cannot read VBZ-compressed signal: rec.byte_count / rec.signal fail with
+# "'pyarrow.lib.ExtensionScalar' object has no attribute 'as_buffer'". The PyPI wheel, with its
+# pinned pyarrow ~= 22.0, reads it. Do not add pod5, lib-pod5 or pyarrow as conda packages here.
+# The lib_pod5 and pyarrow wheels are manylinux_2_28: the nodes need glibc >= 2.28 (RHEL/Rocky 8+).
+# create:  mamba env create -f envs/isomod_pod5.yml
+name: isomod_pod5
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+      - pod5==0.3.49

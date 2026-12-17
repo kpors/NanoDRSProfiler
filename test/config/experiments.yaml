@@ -1,0 +1,35 @@
+# Test experiment: two in-vitro transcribed RNAs of the 158 nt 200nt_V617F_polya construct, barcoded
+# in one pod5 file (WarpDemuX), compared at position 46. @DATA@ is replaced by run_test.sh.
+runs:
+  ivt:
+    pod5_dir: @DATA@/pod5
+    warpdemux_model: WDX4_rna004_v1_0
+
+experiments:
+  ivt_test:
+    transcriptome_fasta: @DATA@/reference/200nt_V617F_polya.fa
+    samples:
+      - sample: ivt_wt
+        run: ivt
+        barcode: WDX_bc03
+        condition: wt
+      - sample: ivt_mut
+        run: ivt
+        barcode: WDX_bc04
+        condition: mut
+    transgenes:
+      - id: 200nt_V617F_polya          # already in transcriptome_fasta: only its annotation
+        gtf: @DATA@/reference/200nt_V617F_polya.gtf
+        discover_isoforms: no
+    mod_transcript_positions:
+      200nt_V617F_polya:
+        - 46: possible modification
+    uncalled4:
+      window: 15
+      comparisons:
+        - control: ivt_wt
+          tests:
+            - ivt_mut
+    isoform_targets:
+      - id: 200nt_V617F_polya
+        type: construct

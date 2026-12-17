@@ -1,0 +1,49 @@
+# isomod_uncalled4: Uncalled4 + the python plotting / statistics scripts of the Uncalled4 branch
+#   conda_envs key: uncalled4
+#   templates: uncalled4.uncalled4_align (U4Align_*: uncalled4 align, samtools sort/index),
+#              uncalled4.convert_region, uncalled4.refstats_region (uncalled4, samtools view),
+#              uncalled4.plot_signature   -> scripts/plot_modification_signature.py
+#              uncalled4.per_read_current_pdf -> scripts/plot_per_read_current.py
+#              uncalled4.summarize_sites  -> scripts/summarize_sites.py
+#              uncalled4.signatures_pdf   -> scripts/pngs_to_pdf.py
+#              (pandas, numpy, scipy, matplotlib, pysam)
+# Uncalled4 is on PyPI only (source package with a C++ extension), so it is installed by pip and
+# compiled with the conda compilers below. pod5 (which uncalled4 align uses to read the raw signal)
+# also comes from PyPI, with its pinned pyarrow ~= 22.0 and polars: the bioconda pod5 / lib-pod5
+# build cannot read VBZ-compressed signal ("'pyarrow.lib.ExtensionScalar' object has no attribute
+# 'as_buffer'"). Do not add pod5, lib-pod5 or pyarrow as conda packages here. The other
+# dependencies come from conda (h5py from conda satisfies pod5's h5py ~= 3.11).
+# The lib_pod5 and pyarrow wheels are manylinux_2_28: the nodes need glibc >= 2.28 (RHEL/Rocky 8+).
+# create:  mamba env create -f envs/isomod_uncalled4.yml
+# if the pip step fails (e.g. no compiler found), activate the env and build it there, which sets
+# the conda compiler variables:
+#          conda activate isomod_uncalled4 && pip install --no-build-isolation uncalled4==4.1.0
+name: isomod_uncalled4
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.10
+  - pip
+  - setuptools<81                  # ont-fast5-api (imported by uncalled4 at start-up) needs pkg_resources, gone in setuptools >= 81
+  - c-compiler
+  - cxx-compiler
+  - make
+  - zlib
+  - pybind11>=2.6
+  - samtools>=1.20
+  - pysam
+  - pyslow5
+  - ont-fast5-api
+  - pandas
+  - numpy<2
+  - scipy
+  - matplotlib
+  - plotly
+  - dash
+  - toml
+  - tblib
+  - pip:
+      - pod5==0.3.49
+      - uncalled4==4.1.0

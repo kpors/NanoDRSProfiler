@@ -1,0 +1,15 @@
+# isomod_sqanti3: SQANTI3 (bioconda), which installs sqanti3_qc.py and sqanti3_filter.py on PATH
+#   (the defaults of transgene_discovery.sqanti3_qc / sqanti3_filter in pipeline.yaml)
+#   conda_envs key: sqanti3
+#   templates: transgene.sqanti3_qc_novel (Sqanti3QC_*), transgene.sqanti3_filter_merge
+#              (Sqanti3Filter_*: sqanti3_filter.py rules, awk)
+# Fallback: SQANTI3's own environment from its GitHub release (SQANTI3.conda_env.yml), then set
+#   sqanti3_qc / sqanti3_filter to "python /path/to/SQANTI3/sqanti3_qc.py" etc. in pipeline.yaml.
+# create:  mamba env create -f envs/isomod_sqanti3.yml   (large: SQANTI3 pulls in R and many tools)
+name: isomod_sqanti3
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - sqanti3>=6.1,<7

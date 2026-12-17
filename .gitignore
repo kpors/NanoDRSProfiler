@@ -1,0 +1,23 @@
+# run outputs (run folders are normally outside this folder)
+results/
+temp/
+pipeline_info/
+test/run/
+test/data/
+# test source files (large, not anonymised)
+test_source/
+# data
+*.bam
+*.bai
+# gwf state
+.gwf/
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# editors / OS
+.DS_Store
+.idea/
+# Excel lock files
+~$*.xlsx

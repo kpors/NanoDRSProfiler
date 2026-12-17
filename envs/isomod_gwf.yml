@@ -1,0 +1,15 @@
+# isomod_gwf: the env you run gwf from (gwf status / gwf run), and the Excel sample-sheet scripts
+#   used by: workflow.py itself (gwf, pyyaml), scripts/make_experiments_yaml.py,
+#            scripts/make_samplesheet_template.py (openpyxl, pyyaml). Not a conda_envs key.
+# create:  mamba env create -f envs/isomod_gwf.yml      (or: conda env create -f ...)
+name: isomod_gwf
+channels:
+  - gwforg
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - gwf>=2.1,<3
+  - pyyaml
+  - openpyxl

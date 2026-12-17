@@ -1,0 +1,13 @@
+# isomod_modkit: ONT modkit
+#   conda_envs key: modkit
+#   templates: modkit.modification_pileup_m6A / _2O (PileupM6A_*, Pileup2O_*: modkit pileup, awk;
+#              samtools for checking / building the reference .fai by hand)
+# create:  mamba env create -f envs/isomod_modkit.yml
+name: isomod_modkit
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - ont-modkit>=0.4
+  - samtools>=1.20

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use NanoDRSProfiler, please cite it as below."
+title: "NanoDRSProfiler: per-transcript RNA modification and isoform profiling of nanopore direct RNA sequencing"
+type: software
+version: 1.0.1
+date-released: 2026-12-17
+license: MIT
+repository-code: "https://github.com/kpors/NanoDRSProfiler"
+authors:
+  - given-names: Kristoffer
+    family-names: "Pors Jakobsen"
+    affiliation: "Aarhus University"
+keywords:
+  - nanopore
+  - direct RNA sequencing
+  - RNA modifications
+  - 2'-O-methylation
+  - isoforms
+  - gwf

@@ -1,0 +1,137 @@
+# NanoDRSProfiler: settings shared by all experiments (tools, models, conda envs, SLURM resources).
+# The runs, experiments and samples are in experiments.yaml.
+
+output_dir: .                        # results/, pipeline_info/ and temp/ go here; relative = relative to the run folder
+
+genome_fasta: null                   # genome FASTA (plain or .gz); needed for transgene isoform discovery and for
+                                     # isoform targets of type gene; null = none
+genome_gtf: null                     # genome annotation (plain or .gz), for isoform targets of type gene; null = none
+
+slurm:
+  account: my_account                # SLURM account every job is charged to
+  queue: null                        # CPU partition, null = cluster default
+  gpu_queue: gpu                     # partition(s) for the Dorado jobs, e.g. gpu-l40s,gpu-h200
+  gpu_gres: gpu:1                    # GPUs per Dorado job
+
+conda_envs:                          # conda env each step activates; create them from envs/*.yml (README)
+  dorado: isomod_dorado              # samtools (Dorado itself runs from dorado.bin)
+  pod5: isomod_pod5                  # pod5: splits large pod5 files, cuts the round-2 reads
+  warpdemux: isomod_warpdemux        # WarpDemuX, only for barcoded samples (installed by hand, see README)
+  modkit: isomod_modkit              # modkit pileup
+  uncalled4: isomod_uncalled4        # Uncalled4 + signature and per-read current figures
+  plot: isomod_isoquant              # coverage figure, input clean-up, references, split_bam_by_ids, nanocount_table
+  nanocount: isomod_nanocount        # NanoCount + samtools
+  isoquant: isomod_isoquant          # IsoQuant, minimap2, samtools, isoform scripts
+  sqanti3: isomod_sqanti3            # SQANTI3 (transgene isoform discovery)
+  gffread: isomod_isoquant           # gffread + python3
+
+demux:
+  files_per_job: 1                   # 1 = one WarpDemuX job per pod5 file, N = batches of N, null = one job per folder
+  min_confidence: 0.0                # reads below this WarpDemuX confidence count as unclassified
+  write_unclassified: true           # unclassified reads get a read list but are not processed further
+  unclassified_name: unclassified    # name of that read list
+
+dorado:
+  bin: /path/to/dorado/bin/dorado    # Dorado executable (basecaller + aligner)
+  model: /path/to/models/rna004_sup@v6.0.0   # basecalling model (a folder)
+  modified_bases:                    # --modified-bases models, passed in this order
+    - m5C_2OmeC
+    - inosine_m6A_2OmeA
+    - pseU_2OmeU
+    - 2OmeG
+  modified_bases_threshold: 0.05     # round 1 (all reads): --modified-bases-threshold. Calls below it are left out of
+                                     # MM/ML. Round 1 is used for the reference, alignment, counts and isoforms
+  round2:                            # round 2: only the reads on mod_transcript_positions transcripts are basecalled
+    modified_bases_threshold: 0      # again; 0 = every read gets a probability at every base. Only these calls are
+                                     # used for the modification figures
+  files_per_job: 3                   # pod5 files below max_pod5_bytes are basecalled this many per GPU job; null = all
+  max_pod5_bytes: 10000000000        # pod5 files larger than this (10 GB) are split into parts, one GPU job per part
+  size_safety_fraction: 0.95         # parts = ceil(size / (max_pod5_bytes * this)), so each part stays below the limit
+
+align:
+  mm2_opts: "-x map-ont -N 10"       # dorado aligner minimap2 options; -N 10 keeps the secondaries NanoCount needs
+
+bam_filter:
+  exclude_flags: 2308                # samtools view -F: drop unmapped (4), secondary (256), supplementary (2048)
+
+nanocount:
+  extra_args: ""                     # extra NanoCount arguments, passed verbatim (e.g. "--extra_tx_info")
+
+modkit:
+  filter_threshold: 0.8              # a read counts as modified at a position when its most likely call (canonical or
+                                     # modified) has probability >= this; the same rule in the coverage figure and
+                                     # the signature figure
+
+uncalled4:
+  pore_model: rna004_130bps_9mer     # Uncalled4 pore model
+  default_window: 15                 # nt on each side of every position aligned by Uncalled4 (experiments can override)
+  plot_window: 5                     # positions on each side of the position in the signature figure
+
+zoom_plot:
+  min_coverage: 10                   # sites need this many reads to get a % in the coverage figure
+  site_filter: common                # common = coverage in all samples, independent = per sample
+  zoom_window: 10                    # nt on each side of a position in the zoom panels
+
+transgene_discovery:
+  run_sqanti3: true                  # quality-filter the novel transgene isoforms with SQANTI3 (known ones are kept)
+  sqanti3_qc: sqanti3_qc.py          # SQANTI3 QC command (bioconda sqanti3 >= 6.1)
+  sqanti3_filter: sqanti3_filter.py  # SQANTI3 filter command
+  isoquant_extra_args: ""            # extra IsoQuant arguments for the transgene discovery, passed verbatim
+
+isoform:
+  read_selection:
+    min_mapq: 0                      # primary-alignment MAPQ; 0, because minimap2 gives MAPQ 0 to reads that fit
+                                     # several isoforms of the same gene/construct equally well
+    drop_multimappers: true          # drop reads with a secondary alignment OUTSIDE the target's reference group
+    keep_tags: [pt, MM, ML, MN]      # BAM tags carried into the realigned BAMs (poly(A) length, modifications)
+  minimap2_args: "-x splice -k 14"   # spliced realignment onto the construct / gene locus
+  gene_flank: 0                      # nt added on each side of a gene's span when cutting its locus from the genome
+  isoquant:
+    polya_trimmed: stranded          # DRS reads start at the poly(A) tail: every read's 3' end counts as polyadenylated
+    report_novel_unspliced: true     # also report unspliced (intron-retaining) transcripts
+    model_construction_strategy: null   # null = IsoQuant's nanopore default; sensitive_ont finds rarer isoforms
+    extra_args: ""                   # anything else passed to IsoQuant verbatim
+  tables:
+    polya_tag: pt                    # BAM tag with the poly(A) length estimate
+    min_intron_length: 20            # shorter gaps in the alignment are treated as deletions
+    junction_tolerance: 5            # junctions within this many nt of a well-supported one are merged into it
+    min_junction_reads: 5            # reads needed (all samples together) to report a junction
+  plots:
+    max_isoforms: 12                 # most abundant isoforms shown; the rest are summed as "other"
+    min_isoform_reads: 5             # an isoform needs this many reads in at least one sample to be shown
+
+resources:                           # cores / memory / walltime per step (target name in the comment)
+  clean_input:        {cores: 1,  memory: 4g,  walltime: "04:00:00"}   # <exp>_CleanInput_*
+  reference:          {cores: 1,  memory: 8g,  walltime: "02:00:00"}   # <exp>_BuildTranscriptome*
+  transgene_ref:      {cores: 1,  memory: 4g,  walltime: "01:00:00"}   # <exp>_TransgeneRef
+  split_pod5:         {cores: 8,  memory: 16g, walltime: "06:00:00"}   # Run_*_SplitPod5_*
+  basecall:           {cores: 8,  memory: 16g, walltime: "06:00:00"}   # Run_*_Basecall_chunkNNN (gpu_queue)
+  merge_basecalls:    {cores: 4,  memory: 8g,  walltime: "04:00:00"}   # Run_*_MergeBasecalls
+  demux:              {cores: 11, memory: 16g, walltime: "07:00:00"}   # Run_*_Demux_* (WarpDemuX)
+  plan:               {cores: 1,  memory: 8g,  walltime: "04:00:00"}   # Run_*_PlanSplit
+  split_bam:          {cores: 4,  memory: 16g, walltime: "04:00:00"}   # Run_*_SplitBam_*
+  transgene_align_ref: {cores: 1, memory: 8g,  walltime: "04:00:00"}   # <exp>_TransgeneAlignRef*
+  transgene_align:    {cores: 16, memory: 64g, walltime: "06:00:00"}   # <exp>_TransgeneAlign_<sample> (indexes the genome)
+  transgene_isoquant: {cores: 16, memory: 64g, walltime: "06:00:00"}   # <exp>_TransgeneIsoQuant*
+  sqanti3_qc:         {cores: 8,  memory: 32g, walltime: "06:00:00"}   # <exp>_Sqanti3QC_*
+  sqanti3_filter:     {cores: 2,  memory: 16g, walltime: "02:00:00"}   # <exp>_Sqanti3Filter_*
+  transgene_isoforms: {cores: 1,  memory: 8g,  walltime: "01:00:00"}   # <exp>_TransgeneIsoforms_*
+  align:              {cores: 16, memory: 64g, walltime: "06:00:00"}   # <exp>_Align_<sample> (dorado aligner)
+  filter:             {cores: 4,  memory: 8g,  walltime: "02:00:00"}   # <exp>_Filter_*, <exp>_R2Filter_*
+  nanocount:          {cores: 4,  memory: 32g, walltime: "06:00:00"}   # <exp>_NanoCount_*
+  quant_table:        {cores: 1,  memory: 8g,  walltime: "01:00:00"}   # <exp>_QuantTable
+  round2_ids:         {cores: 1,  memory: 4g,  walltime: "01:00:00"}   # <exp>_R2ReadIds_*
+  round2_pod5:        {cores: 4,  memory: 8g,  walltime: "06:00:00"}   # <exp>_R2Pod5_*
+  round2_basecall:    {cores: 8,  memory: 16g, walltime: "06:00:00"}   # <exp>_R2Basecall_* (gpu_queue)
+  round2_align:       {cores: 8,  memory: 32g, walltime: "04:00:00"}   # <exp>_R2Align_*
+  modkit:             {cores: 4,  memory: 16g, walltime: "06:00:00"}   # <exp>_PileupM6A_*, <exp>_Pileup2O_*
+  zoom_plot:          {cores: 1,  memory: 4g,  walltime: "01:00:00"}   # <exp>_ZoomPlot_*
+  u4_align:           {cores: 16, memory: 64g, walltime: "06:00:00"}   # <exp>_U4Align_*
+  stats:              {cores: 2,  memory: 8g,  walltime: "00:30:00"}   # <exp>_Convert_*
+  plot:               {cores: 1,  memory: 32g, walltime: "00:15:00"}   # <exp>_PlotSignature_*, _SignaturesPDF_*, _PerReadCurrentPDF
+  isoform_ref:        {cores: 1,  memory: 8g,  walltime: "01:00:00"}   # <exp>_IsoformGroup_*, <exp>_IsoformRef_*
+  iso_extract:        {cores: 4,  memory: 8g,  walltime: "04:00:00"}   # <exp>_IsoExtract_*
+  iso_realign:        {cores: 8,  memory: 16g, walltime: "02:00:00"}   # <exp>_IsoRealign_*
+  iso_isoquant:       {cores: 8,  memory: 32g, walltime: "08:00:00"}   # <exp>_IsoQuant_*
+  iso_report:         {cores: 1,  memory: 16g, walltime: "02:00:00"}   # <exp>_IsoTables_*, <exp>_IsoPlots_*
+  pipeline_info:      {cores: 1,  memory: 2g,  walltime: "00:30:00"}   # PipelineInfo

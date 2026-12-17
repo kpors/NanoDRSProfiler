@@ -1,0 +1,6 @@
+line-length = 160
+extend-exclude = ["test_source"]
+
+[lint]
+select = ["E", "F", "W"]
+ignore = ["E402", "E731", "E741"]

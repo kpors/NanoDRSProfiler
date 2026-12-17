@@ -1,0 +1,14 @@
+# isomod_dorado: samtools for the Dorado steps. Dorado itself is NOT installed here: it runs from
+#   dorado.bin in pipeline.yaml (ONT's linux-x64 release + downloaded models, see README).
+#   conda_envs key: dorado
+#   templates: basecall.dorado_basecall_chunk, basecall.merge_basecalls (samtools cat/view),
+#              transgene.align_transgene (TransgeneAlign_<sample>: dorado aligner, samtools sort/index/view,
+#              awk), align.dorado_align, align.filter_primary_mapped (samtools view/sort/index/flagstat)
+# create:  mamba env create -f envs/isomod_dorado.yml
+name: isomod_dorado
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - samtools>=1.20

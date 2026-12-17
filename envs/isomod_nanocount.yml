@@ -1,0 +1,13 @@
+# isomod_nanocount: NanoCount + samtools (name sort before NanoCount)
+#   conda_envs key: nanocount
+#   templates: quantify.nanocount (NanoCount_*: samtools sort -n, NanoCount)
+# create:  mamba env create -f envs/isomod_nanocount.yml
+name: isomod_nanocount
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12                     # NanoCount 1.0 is an older pure-python tool; keep a mainstream python
+  - nanocount>=1.0
+  - samtools>=1.20
